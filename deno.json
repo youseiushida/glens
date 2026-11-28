@@ -1,0 +1,18 @@
+{
+  "name": "@youseiushida/glens",
+  "version": "0.1.0",
+  "exports": "./mod.ts",
+  "tasks": {
+    "glens": "deno run -A cli.ts",
+    "check": "deno check mod.ts cli.ts",
+    "test": "deno test -A"
+  },
+  "imports": {
+    "playwright-core": "npm:playwright-core@1.54.2",
+    "@std/path": "jsr:@std/path@1",
+    "@std/assert": "jsr:@std/assert@1"
+  },
+  "compilerOptions": {
+    "lib": ["deno.window", "dom", "dom.iterable", "esnext"]
+  }
+}
