@@ -4,6 +4,20 @@ export function imageSize(buf: Uint8Array): { w: number; h: number } | null {
   return png(buf) ?? jpeg(buf) ?? gif(buf) ?? webp(buf);
 }
 
+/** MIME type sniffed from the magic bytes; null when unrecognised. */
+export function imageMime(b: Uint8Array): string | null {
+  if (b.length < 12) return null;
+  if (b[0] === 0x89 && b[1] === 0x50) return "image/png";
+  if (b[0] === 0xff && b[1] === 0xd8) return "image/jpeg";
+  if (b[0] === 0x47 && b[1] === 0x49) return "image/gif";
+  if (b[0] === 0x52 && b[8] === 0x57) return "image/webp";
+  if (b[0] === 0x42 && b[1] === 0x4d) return "image/bmp";
+  const brand = String.fromCharCode(...b.subarray(4, 12));
+  if (brand.startsWith("ftypavif")) return "image/avif";
+  if (/^ftyp(heic|heix|mif1)/.test(brand)) return "image/heic";
+  return null;
+}
+
 function png(b: Uint8Array) {
   if (b.length < 24 || b[0] !== 0x89 || b[1] !== 0x50) return null;
   const dv = new DataView(b.buffer, b.byteOffset);

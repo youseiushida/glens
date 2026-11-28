@@ -1,4 +1,4 @@
-import { search } from "./mod.ts";
+import { gotoUrl, search } from "./mod.ts";
 import type { Backend, Mode } from "./src/types.ts";
 
 const USAGE = `glens — Google Lens reverse image search
@@ -12,7 +12,7 @@ Options:
   --mode <m>          all | exact            (default: all; exact = udm=48)
   --lang <code>       Interface language     (default: ja)
   --max <n>           Cap number of matches
-  --no-resolve        Skip /goto -> real URL resolution
+  --no-resolve        Skip /goto lookups for URLs missing from the page
   --headless          Run Chrome headless (often blocked by Google)
   --timeout <ms>      Render wait timeout    (default: 30000)
   -v, --verbose       Progress logs to stderr
@@ -108,6 +108,7 @@ async function main(): Promise<number> {
     const title = m.title ? ` ${m.title.slice(0, 90)}` : "";
     console.log(`- (${m.kind})${src}${title}`);
     if (m.url) console.log(`    ${m.url}`);
+    else if (m.goto) console.log(`    (via Google) ${gotoUrl(m.goto)}`);
     if (m.thumbnail) console.log(`    thumb: ${m.thumbnail.slice(0, 100)}`);
   }
   console.log(`\nresults page: ${res.resultsUrl.slice(0, 120)}…`);

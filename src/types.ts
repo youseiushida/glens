@@ -2,7 +2,10 @@
 export interface LensMatch {
   /** Page title or image alt/aria text. */
   title: string;
-  /** Resolved destination URL (via /goto redirect). Null when not resolved. */
+  /**
+   * Destination URL, read from the page data or, failing that, resolved via
+   * the /goto redirect. Null when neither worked (Google throttles /goto).
+   */
   url: string | null;
   /** Display source name, e.g. "Instagram". */
   source: string | null;
@@ -12,7 +15,12 @@ export interface LensMatch {
   thumbnail: string | null;
   /** "web" = text/page result card, "image" = visual match tile. */
   kind: "web" | "image";
-  /** Raw /goto?url= token payload (pre-resolution). */
+  /**
+   * Google's redirect link for this match as a site-relative path
+   * ("/goto?url=…"). Always present for harvested matches, even when `url`
+   * is null; pass it to `gotoUrl()` for a clickable link or to
+   * `resolveGoto()` to look the destination up later.
+   */
   goto: string | null;
 }
 

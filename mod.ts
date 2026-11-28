@@ -9,6 +9,7 @@ import {
 
 export * from "./src/types.ts";
 export {
+  gotoUrl,
   isBlockedPage,
   parseResultsHtml,
   resolveAll,
@@ -41,10 +42,11 @@ function dedupe(matches: import("./src/types.ts").LensMatch[]): typeof matches {
  * Reverse-image-search an image with Google Lens.
  *
  * `image` may be a local file path or a public http(s) image URL.
- * Google only server-renders Lens results for JS-verified sessions, so the
- * default "auto" backend drives the installed Chrome via a persistent profile
- * (first run may show a window); "req" retries with the minted cookie jar and
- * falls back to the browser when the jar is rejected.
+ * Google only serves Lens results to sessions holding cookies minted by a
+ * real browser, so the default "auto" backend first tries plain HTTP with the
+ * saved cookie jar and falls back to driving the installed Chrome via a
+ * persistent profile (which shows a window and refreshes the jar). "req"
+ * never opens a browser and fails when the jar is missing or rejected.
  */
 export async function search(
   image: string,
@@ -75,9 +77,13 @@ export async function search(
 
   const parsed = parseResultsHtml(out.html);
   let matches = parsed.matches;
-  if (opts.resolveUrls ?? true) {
-    log(`resolving ${matches.length} /goto links …`);
+  const pending = matches.filter((m) => !m.url && m.goto).length;
+  log(`${matches.length - pending}/${matches.length} URLs found in the page`);
+  if (pending && (opts.resolveUrls ?? true)) {
+    log(`resolving ${pending} remaining /goto links …`);
     await resolveAll(matches);
+    const left = matches.filter((m) => !m.url && m.goto).length;
+    if (left) log(`${left} links left unresolved (Google throttles /goto)`);
   }
   matches = dedupe(matches);
   if (opts.maxMatches && matches.length > opts.maxMatches) {

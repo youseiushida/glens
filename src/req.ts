@@ -1,5 +1,5 @@
 import { loadJar } from "./session.ts";
-import { imageSize } from "./imgdim.ts";
+import { imageMime, imageSize } from "./imgdim.ts";
 import { assertNotBlocked } from "./parse.ts";
 import { LensBlockedError, type SearchOptions } from "./types.ts";
 
@@ -12,12 +12,16 @@ function chromeHeaders(ua: string, cookie: string): Headers {
     "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
   );
   h.set("Accept-Language", "ja,en-US;q=0.9,en;q=0.8");
-  h.set(
-    "sec-ch-ua",
-    '"Chromium";v="140", "Google Chrome";v="140", "Not_A Brand";v="99"',
-  );
-  h.set("sec-ch-ua-mobile", "?0");
-  h.set("sec-ch-ua-platform", '"Windows"');
+  // Keep client hints consistent with the jar's User-Agent.
+  const major = /Chrome\/(\d+)/.exec(ua)?.[1];
+  if (major) {
+    h.set(
+      "sec-ch-ua",
+      `"Chromium";v="${major}", "Google Chrome";v="${major}", "Not.A/Brand";v="24"`,
+    );
+    h.set("sec-ch-ua-mobile", "?0");
+    h.set("sec-ch-ua-platform", '"Windows"');
+  }
   h.set("Upgrade-Insecure-Requests", "1");
   return h;
 }
@@ -56,13 +60,16 @@ export async function searchViaHttp(
     const buf = await Deno.readFile(image);
     const dim = imageSize(buf);
     const fd = new FormData();
+    // The part must carry an image MIME type: without one Google redirects to
+    // a results shell that never contains matches.
     fd.set(
       "encoded_image",
-      new Blob([buf]),
+      new Blob([buf], { type: imageMime(buf) ?? "image/jpeg" }),
       image.split(/[\\/]/).pop() ?? "image",
     );
     if (dim) fd.set("processed_image_dimensions", `${dim.w},${dim.h}`);
-    res = await fetch(`https://lens.google.com/v3/upload?stcs=${Date.now()}`, {
+    const q = new URLSearchParams({ stcs: String(Date.now()), hl: lang });
+    res = await fetch(`https://lens.google.com/v3/upload?${q}`, {
       method: "POST",
       headers,
       body: fd,
